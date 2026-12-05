@@ -281,7 +281,9 @@ function renderDetail() {
     '<h2 class="section-title">Price</h2>' +
     '<article class="card">' +
     fact("Price", formatPrice(item.price), Number(item.price) === 0 ? "is-free" : "") +
-    "</article></main>" +
+    "</article>" +
+    '<h2 class="section-title">Description</h2>' +
+    '<article class="card"><p class="description">' + escapeHtml(item.description) + "</p></article></main>" +
     tabbar()
   );
 }
