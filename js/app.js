@@ -213,10 +213,11 @@ function renderHome() {
   );
 }
 
-function fact(label, value) {
+function fact(label, value, valueClass) {
+  const extra = valueClass ? " " + valueClass : "";
   return (
     '<p class="fact"><span class="eyebrow">' + escapeHtml(label) + "</span>" +
-    '<span class="fact-value">' + escapeHtml(value) + "</span></p>"
+    '<span class="fact-value' + extra + '">' + escapeHtml(value) + "</span></p>"
   );
 }
 
@@ -225,6 +226,7 @@ function findClass(id) {
 }
 
 function formatPrice(amount) {
+  if (Number(amount) === 0) return "Free";
   return "$" + Number(amount);
 }
 
@@ -237,6 +239,7 @@ function renderClasses() {
       fact("Starts", item.starts) +
       fact("Venue", item.venue) +
       fact("Street address", item.address) +
+      (Number(item.price) === 0 ? fact("Price", "Free", "is-free") : "") +
       '<span class="open-cue">Open class details</span>' +
       "</button>"
     );
@@ -277,7 +280,7 @@ function renderDetail() {
     "</article>" +
     '<h2 class="section-title">Price</h2>' +
     '<article class="card">' +
-    fact("Price", formatPrice(item.price)) +
+    fact("Price", formatPrice(item.price), Number(item.price) === 0 ? "is-free" : "") +
     "</article></main>" +
     tabbar()
   );
