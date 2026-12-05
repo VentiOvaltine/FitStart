@@ -231,6 +231,8 @@ function renderClasses() {
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
       fact("Starts", item.starts) +
+      fact("Venue", item.venue) +
+      fact("Street address", item.address) +
       '<span class="open-cue">Open class details</span>' +
       "</button>"
     );
@@ -240,7 +242,7 @@ function renderClasses() {
     topbar(true) +
     '<main class="content">' +
     "<h1>Upcoming classes</h1>" +
-    '<p class="lede">Showing all upcoming classes. You can browse the full list without entering a class name. Every card includes the class name, the activity type, and the start time before any booking step.</p>' +
+    '<p class="lede">Showing all upcoming classes. You can browse the full list without entering a class name. Every card keeps its own class name, activity type, start time, venue, and street address.</p>' +
     cards +
     "</main>" +
     tabbar()
