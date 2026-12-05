@@ -334,6 +334,11 @@ button.card:focus-visible { border-color: #9dceb6; }
   font-size: 15px;
 }
 
+.is-free {
+  color: var(--green-dark);
+  font-size: 22px;
+}
+
 @media (max-width: 519px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }
