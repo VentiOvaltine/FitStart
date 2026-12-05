@@ -228,6 +228,20 @@ function difficultyRow(level) {
   return '<div class="level-row"><span class="eyebrow">Difficulty</span>' + difficultyBadge(level) + "</div>";
 }
 
+function spotsLeft(item) {
+  return Math.max(0, Number(item.capacity) - Number(item.enrolled));
+}
+
+function openSpotRow(item) {
+  const open = spotsLeft(item);
+  if (open < 1) return "";
+  const noun = open === 1 ? "spot" : "spots";
+  return (
+    '<div class="status-row"><span class="status status-open">Available</span>' +
+    '<span class="spots-note">' + open + " " + noun + " left</span></div>"
+  );
+}
+
 function fact(label, value, valueClass) {
   const extra = valueClass ? " " + valueClass : "";
   return (
@@ -250,6 +264,7 @@ function renderClasses() {
     return (
       '<button type="button" class="card" data-action="open-class" data-id="' + escapeHtml(item.id) + '">' +
       difficultyRow(item.difficulty) +
+      openSpotRow(item) +
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
       fact("Starts", item.starts) +
@@ -283,6 +298,7 @@ function renderDetail() {
     '<button class="text-btn back" type="button" data-action="open-classes">Back to classes</button>' +
     "<h1>" + escapeHtml(item.name) + "</h1>" +
     difficultyRow(item.difficulty) +
+    openSpotRow(item) +
     '<p class="lede">Review the schedule, location, and price before you decide to book.</p>' +
     '<article class="card">' +
     fact("Activity type", item.activityType) +
