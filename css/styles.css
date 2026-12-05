@@ -339,11 +339,31 @@ button.card:focus-visible { border-color: #9dceb6; }
   font-size: 22px;
 }
 
-.description {
+.expect {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 14px 16px;
+  margin-top: 16px;
+  box-shadow: var(--shadow);
+}
+
+.expect .section-title { margin-top: 0; }
+
+.expect-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+}
+
+.expect-body {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
 }
 
 @media (max-width: 519px) {
