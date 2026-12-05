@@ -211,12 +211,19 @@ function renderHome() {
   );
 }
 
+function fact(label, value) {
+  return (
+    '<p class="fact"><span class="eyebrow">' + escapeHtml(label) + "</span>" +
+    '<span class="fact-value">' + escapeHtml(value) + "</span></p>"
+  );
+}
+
 function renderClasses() {
   const cards = store.classes.map((item) => {
     return (
       '<article class="card">' +
-      '<p class="activity">' + escapeHtml(item.activityType) + "</p>" +
-      "<h2>" + escapeHtml(item.name) + "</h2>" +
+      fact("Class name", item.name) +
+      fact("Activity type", item.activityType) +
       "</article>"
     );
   }).join("");
@@ -225,7 +232,7 @@ function renderClasses() {
     topbar(true) +
     '<main class="content">' +
     "<h1>Upcoming classes</h1>" +
-    '<p class="lede">Each class lists its name and activity type.</p>' +
+    '<p class="lede">Showing all upcoming classes. You can browse the full list without entering a class name. Every card includes the class name and the activity type.</p>' +
     cards +
     "</main>" +
     tabbar()
