@@ -84,7 +84,8 @@ const store = {
   users: [],
   classes: SEED_CLASSES.map((item) => Object.assign({}, item)),
   registerDraft: { name: "", email: "", password: "", phone: "" },
-  errors: {}
+  errors: {},
+  selectedClassId: null
 };
 
 function escapeHtml(value) {
@@ -171,7 +172,8 @@ function tabbar() {
   return (
     '<nav class="tabbar" aria-label="Primary">' +
     tabs.map((tab) => {
-      const active = store.screen === tab.id ? " active" : "";
+      const current = store.screen === "detail" ? "classes" : store.screen;
+      const active = current === tab.id ? " active" : "";
       return '<button type="button" class="tab' + active + '" data-action="go-tab" data-screen="' + tab.id + '">' + tab.label + "</button>";
     }).join("") +
     "</nav>"
@@ -218,14 +220,19 @@ function fact(label, value) {
   );
 }
 
+function findClass(id) {
+  return store.classes.find((item) => item.id === id) || null;
+}
+
 function renderClasses() {
   const cards = store.classes.map((item) => {
     return (
-      '<article class="card">' +
+      '<button type="button" class="card" data-action="open-class" data-id="' + escapeHtml(item.id) + '">' +
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
       fact("Starts", item.starts) +
-      "</article>"
+      '<span class="open-cue">View duration and end time</span>' +
+      "</button>"
     );
   }).join("");
 
@@ -240,8 +247,29 @@ function renderClasses() {
   );
 }
 
+function renderDetail() {
+  const item = findClass(store.selectedClassId);
+  if (!item) {
+    return renderClasses();
+  }
+  return (
+    topbar(true) +
+    '<main class="content">' +
+    '<button class="text-btn back" type="button" data-action="open-classes">Back to classes</button>' +
+    "<h1>" + escapeHtml(item.name) + "</h1>" +
+    '<p class="lede">Schedule details are here before you decide to book.</p>' +
+    '<article class="card">' +
+    fact("Activity type", item.activityType) +
+    fact("Starts", item.starts) +
+    fact("Duration", item.duration) +
+    fact("Ends", item.ends) +
+    "</article></main>" +
+    tabbar()
+  );
+}
+
 function render() {
-  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes";
+  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail";
   if (needsUser && !store.user) {
     store.screen = "register";
   }
@@ -256,6 +284,12 @@ function render() {
   }
   if (store.screen === "classes") {
     app.innerHTML = renderClasses();
+    return;
+  }
+  if (store.screen === "detail") {
+    const item = findClass(store.selectedClassId);
+    if (!item) store.screen = "classes";
+    app.innerHTML = item ? renderDetail() : renderClasses();
     return;
   }
   app.innerHTML = renderRegister();
@@ -309,6 +343,11 @@ function onClick(event) {
     if (action === "go-home") store.screen = "home";
     if (action === "open-classes") store.screen = "classes";
     if (action === "go-tab") store.screen = button.getAttribute("data-screen");
+    render();
+  }
+  if (action === "open-class") {
+    store.selectedClassId = button.getAttribute("data-id");
+    store.screen = "detail";
     render();
   }
   if (action === "sign-out") {

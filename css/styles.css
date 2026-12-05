@@ -316,6 +316,19 @@ input:focus, select:focus, textarea:focus {
   letter-spacing: -0.02em;
 }
 
+button.card { cursor: pointer; }
+button.card:hover,
+button.card:focus-visible { border-color: #9dceb6; }
+
+.open-cue {
+  display: block;
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.back { padding-left: 0; margin-bottom: 8px; }
+
 @media (max-width: 519px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }
