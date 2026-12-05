@@ -88,8 +88,26 @@ const store = {
   selectedClassId: null,
   compareA: "yoga-morning",
   compareB: "hiit-burn",
-  bookingNoteId: null
+  bookingNoteId: null,
+  publishDraft: {
+    name: "",
+    activityType: "Yoga",
+    description: "",
+    starts: "",
+    duration: "",
+    ends: "",
+    venue: "",
+    address: "",
+    price: "",
+    difficulty: "Beginner",
+    capacity: ""
+  },
+  publishErrors: {},
+  publishAck: false
 };
+
+const ACTIVITY_TYPES = ["Yoga", "HIIT", "Strength", "Pilates", "Boxing", "Cycling", "Dance"];
+const DIFFICULTY_LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
 function escapeHtml(value) {
   return String(value)
@@ -113,6 +131,30 @@ function field(name, label, value, error, type, placeholder) {
     '<label class="field' + (error ? " invalid" : "") + '">' +
     "<span>" + escapeHtml(label) + "</span>" +
     '<input name="' + escapeHtml(name) + '" type="' + type + '" value="' + escapeHtml(value) + '" placeholder="' + escapeHtml(placeholder || "") + '">' +
+    (error ? '<small class="field-error">' + escapeHtml(error) + "</small>" : "") +
+    "</label>"
+  );
+}
+
+function textArea(name, label, value, error, placeholder) {
+  return (
+    '<label class="field' + (error ? " invalid" : "") + '">' +
+    "<span>" + escapeHtml(label) + "</span>" +
+    '<textarea name="' + escapeHtml(name) + '" placeholder="' + escapeHtml(placeholder || "") + '">' + escapeHtml(value) + "</textarea>" +
+    (error ? '<small class="field-error">' + escapeHtml(error) + "</small>" : "") +
+    "</label>"
+  );
+}
+
+function selectField(name, label, value, error, options) {
+  const opts = options.map((option) => {
+    const selected = option === value ? " selected" : "";
+    return '<option value="' + escapeHtml(option) + '"' + selected + ">" + escapeHtml(option) + "</option>";
+  }).join("");
+  return (
+    '<label class="field' + (error ? " invalid" : "") + '">' +
+    "<span>" + escapeHtml(label) + "</span>" +
+    '<select name="' + escapeHtml(name) + '">' + opts + "</select>" +
     (error ? '<small class="field-error">' + escapeHtml(error) + "</small>" : "") +
     "</label>"
   );
@@ -171,7 +213,8 @@ function tabbar() {
   const tabs = [
     { id: "home", label: "Home" },
     { id: "classes", label: "Classes" },
-    { id: "compare", label: "Compare" }
+    { id: "compare", label: "Compare" },
+    { id: "publish", label: "Publish" }
   ];
   return (
     '<nav class="tabbar" aria-label="Primary">' +
@@ -214,6 +257,7 @@ function renderHome() {
     '<div class="home-actions">' +
     '<button class="btn" type="button" data-action="open-classes">Browse classes</button>' +
     '<button class="btn secondary" type="button" data-action="go-tab" data-screen="compare">Compare difficulty</button>' +
+    '<button class="btn secondary" type="button" data-action="go-tab" data-screen="publish">Publish a class</button>' +
     "</div>" +
     "</main>" +
     tabbar()
@@ -391,8 +435,61 @@ function renderCompare() {
   );
 }
 
+function validatePublish(draft) {
+  const errors = {};
+  if (draft.name.trim().length < 2) errors.name = "Enter a class name.";
+  if (ACTIVITY_TYPES.indexOf(draft.activityType) === -1) errors.activityType = "Choose an activity type.";
+  if (draft.description.trim().length < 20) {
+    errors.description = "Describe what participants can expect (at least 20 characters).";
+  }
+  if (!draft.starts.trim()) errors.starts = "Enter when the class starts.";
+  if (!draft.duration.trim()) errors.duration = "Enter the duration.";
+  if (!draft.ends.trim()) errors.ends = "Enter when the class ends.";
+  if (draft.venue.trim().length < 2) errors.venue = "Enter the venue name.";
+  if (draft.address.trim().length < 5) errors.address = "Enter the street address.";
+  if (draft.price === "" || Number.isNaN(Number(draft.price)) || Number(draft.price) < 0) {
+    errors.price = "Enter a price of 0 or more. Use 0 for a free class.";
+  }
+  if (DIFFICULTY_LEVELS.indexOf(draft.difficulty) === -1) errors.difficulty = "Choose a difficulty level.";
+  if (!/^\d+$/.test(String(draft.capacity).trim()) || Number(draft.capacity) < 1) {
+    errors.capacity = "Enter a capacity of at least 1.";
+  }
+  return errors;
+}
+
+function renderPublish() {
+  const draft = store.publishDraft;
+  const errors = store.publishErrors;
+  const ack = store.publishAck ? '<p class="ack">All required fields are filled.</p>' : "";
+  return (
+    topbar(true) +
+    '<main class="content">' +
+    "<h1>Publish class</h1>" +
+    '<p class="lede">Studio manager: enter the class name, description, schedule, location, and price, plus activity type, difficulty, and capacity.</p>' +
+    ack +
+    '<form id="publish-form" novalidate>' +
+    field("name", "Class name", draft.name, errors.name, "text", "Dawn Stretch") +
+    selectField("activityType", "Activity type", draft.activityType, errors.activityType, ACTIVITY_TYPES) +
+    textArea("description", "Description", draft.description, errors.description, "What will participants do in this class?") +
+    '<h2 class="section-title">Schedule</h2>' +
+    field("starts", "Starts", draft.starts, errors.starts, "text", "Wednesday, Dec 16 · 7:00 PM") +
+    field("duration", "Duration", draft.duration, errors.duration, "text", "45 min") +
+    field("ends", "Ends", draft.ends, errors.ends, "text", "7:45 PM") +
+    '<h2 class="section-title">Location</h2>' +
+    field("venue", "Venue name", draft.venue, errors.venue, "text", "Harbor Studio") +
+    field("address", "Street address", draft.address, errors.address, "text", "18 Pine Street") +
+    '<h2 class="section-title">Price</h2>' +
+    field("price", "Price", draft.price, errors.price, "number", "0") +
+    selectField("difficulty", "Difficulty", draft.difficulty, errors.difficulty, DIFFICULTY_LEVELS) +
+    field("capacity", "Capacity", draft.capacity, errors.capacity, "number", "12") +
+    '<button class="btn" type="submit">Check fields</button>' +
+    "</form></main>" +
+    tabbar()
+  );
+}
+
 function render() {
-  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare";
+  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare" || store.screen === "publish";
   if (needsUser && !store.user) {
     store.screen = "register";
   }
@@ -419,6 +516,10 @@ function render() {
     app.innerHTML = renderCompare();
     return;
   }
+  if (store.screen === "publish") {
+    app.innerHTML = renderPublish();
+    return;
+  }
   app.innerHTML = renderRegister();
 }
 
@@ -436,19 +537,36 @@ function signOut() {
 
 function onInput(event) {
   const input = event.target;
-  if (input.form && input.form.id === "register-form" && input.name) {
+  if (!input.form || !input.name) return;
+  if (input.form.id === "register-form") {
     store.registerDraft[input.name] = input.value;
+  }
+  if (input.form.id === "publish-form") {
+    store.publishDraft[input.name] = input.value;
+    store.publishAck = false;
   }
 }
 
 function onChange(event) {
   const select = event.target;
+  if (select.form && select.form.id === "publish-form" && select.name) {
+    store.publishDraft[select.name] = select.value;
+    store.publishAck = false;
+    return;
+  }
   if (select.id === "compare-a") store.compareA = select.value;
   if (select.id === "compare-b") store.compareB = select.value;
   if (select.id === "compare-a" || select.id === "compare-b") render();
 }
 
 function onSubmit(event) {
+  if (event.target.id === "publish-form") {
+    event.preventDefault();
+    store.publishErrors = validatePublish(store.publishDraft);
+    store.publishAck = Object.keys(store.publishErrors).length === 0;
+    render();
+    return;
+  }
   if (event.target.id !== "register-form") return;
   event.preventDefault();
   const errors = validateRegistration(store.registerDraft);
@@ -478,7 +596,12 @@ function onClick(event) {
   if (action === "go-home" || action === "open-classes" || action === "go-tab") {
     if (action === "go-home") store.screen = "home";
     if (action === "open-classes") store.screen = "classes";
-    if (action === "go-tab") store.screen = button.getAttribute("data-screen");
+    if (action === "go-tab") {
+      const next = button.getAttribute("data-screen");
+      if (next === "home" || next === "classes" || next === "compare" || next === "publish") {
+        store.screen = next;
+      }
+    }
     render();
   }
   if (action === "open-class") {
