@@ -89,6 +89,7 @@ const store = {
   compareA: "yoga-morning",
   compareB: "hiit-burn",
   bookingNoteId: null,
+  publishedId: null,
   publishDraft: {
     name: "",
     activityType: "Yoga",
@@ -361,6 +362,9 @@ function renderDetail() {
     topbar(true) +
     '<main class="content">' +
     '<button class="text-btn back" type="button" data-action="open-classes">Back to classes</button>' +
+    (store.publishedId === item.id
+      ? '<p class="ack">Published. This class is in the upcoming list, and these are its details.</p>'
+      : "") +
     "<h1>" + escapeHtml(item.name) + "</h1>" +
     difficultyRow(item.difficulty) +
     statusRow(item) +
@@ -465,7 +469,7 @@ function renderPublish() {
     topbar(true) +
     '<main class="content">' +
     "<h1>Publish class</h1>" +
-    '<p class="lede">Studio manager: enter the class name, description, schedule, location, and price, plus activity type, difficulty, and capacity.</p>' +
+    '<p class="lede">Studio manager: enter the class name, description, schedule, location, and price, plus activity type, difficulty, and capacity. Publishing adds it to the upcoming list.</p>' +
     ack +
     '<form id="publish-form" novalidate>' +
     field("name", "Class name", draft.name, errors.name, "text", "Dawn Stretch") +
@@ -482,7 +486,7 @@ function renderPublish() {
     field("price", "Price", draft.price, errors.price, "number", "0") +
     selectField("difficulty", "Difficulty", draft.difficulty, errors.difficulty, DIFFICULTY_LEVELS) +
     field("capacity", "Capacity", draft.capacity, errors.capacity, "number", "12") +
-    '<button class="btn" type="submit">Check fields</button>' +
+    '<button class="btn" type="submit">Publish class</button>' +
     "</form></main>" +
     tabbar()
   );
@@ -562,8 +566,48 @@ function onChange(event) {
 function onSubmit(event) {
   if (event.target.id === "publish-form") {
     event.preventDefault();
-    store.publishErrors = validatePublish(store.publishDraft);
-    store.publishAck = Object.keys(store.publishErrors).length === 0;
+    const errors = validatePublish(store.publishDraft);
+    store.publishErrors = errors;
+    store.publishAck = false;
+    if (Object.keys(errors).length > 0) {
+      render();
+      return;
+    }
+    const draft = store.publishDraft;
+    const created = {
+      id: "class-" + Date.now(),
+      name: draft.name.trim(),
+      activityType: draft.activityType,
+      starts: draft.starts.trim(),
+      ends: draft.ends.trim(),
+      duration: draft.duration.trim(),
+      venue: draft.venue.trim(),
+      address: draft.address.trim(),
+      price: Number(draft.price),
+      description: draft.description.trim(),
+      difficulty: draft.difficulty,
+      capacity: Number(draft.capacity),
+      enrolled: 0
+    };
+    store.classes.push(created);
+    store.selectedClassId = created.id;
+    store.publishedId = created.id;
+    store.bookingNoteId = null;
+    store.publishDraft = {
+      name: "",
+      activityType: "Yoga",
+      description: "",
+      starts: "",
+      duration: "",
+      ends: "",
+      venue: "",
+      address: "",
+      price: "",
+      difficulty: "Beginner",
+      capacity: ""
+    };
+    store.publishErrors = {};
+    store.screen = "detail";
     render();
     return;
   }
