@@ -282,8 +282,11 @@ function renderDetail() {
     '<article class="card">' +
     fact("Price", formatPrice(item.price), Number(item.price) === 0 ? "is-free" : "") +
     "</article>" +
-    '<h2 class="section-title">Description</h2>' +
-    '<article class="card"><p class="description">' + escapeHtml(item.description) + "</p></article></main>" +
+    '<section class="expect">' +
+    '<h2 class="section-title">What to expect</h2>' +
+    '<p class="expect-kicker">Available before booking</p>' +
+    '<p class="expect-body">' + escapeHtml(item.description) + "</p>" +
+    "</section></main>" +
     tabbar()
   );
 }
