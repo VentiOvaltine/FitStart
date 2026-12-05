@@ -391,6 +391,34 @@ button.card:focus-visible { border-color: #9dceb6; }
 .badge-intermediate { background: #fff4e0; color: #8a5a00; }
 .badge-advanced { background: var(--danger-bg); color: var(--danger); }
 
+.compare-picks { margin-bottom: 4px; }
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.compare-col {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  min-height: 168px;
+}
+
+.compare-col h2 {
+  margin: 8px 0 4px;
+  font-size: 15px;
+}
+
+.compare-level {
+  margin: 12px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
 @media (max-width: 519px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }

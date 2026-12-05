@@ -85,7 +85,9 @@ const store = {
   classes: SEED_CLASSES.map((item) => Object.assign({}, item)),
   registerDraft: { name: "", email: "", password: "", phone: "" },
   errors: {},
-  selectedClassId: null
+  selectedClassId: null,
+  compareA: "yoga-morning",
+  compareB: "hiit-burn"
 };
 
 function escapeHtml(value) {
@@ -167,7 +169,8 @@ function topbar(showSignOut) {
 function tabbar() {
   const tabs = [
     { id: "home", label: "Home" },
-    { id: "classes", label: "Classes" }
+    { id: "classes", label: "Classes" },
+    { id: "compare", label: "Compare" }
   ];
   return (
     '<nav class="tabbar" aria-label="Primary">' +
@@ -207,7 +210,10 @@ function renderHome() {
     '<p class="lede">' + escapeHtml(store.user.email) + "</p>" +
     '<button class="btn secondary" type="button" data-action="sign-out">Sign out</button>' +
     "</article>" +
-    '<div class="home-actions"><button class="btn" type="button" data-action="open-classes">Browse classes</button></div>' +
+    '<div class="home-actions">' +
+    '<button class="btn" type="button" data-action="open-classes">Browse classes</button>' +
+    '<button class="btn secondary" type="button" data-action="go-tab" data-screen="compare">Compare difficulty</button>' +
+    "</div>" +
     "</main>" +
     tabbar()
   );
@@ -302,8 +308,52 @@ function renderDetail() {
   );
 }
 
+function classOptions(selectedId) {
+  return store.classes.map((item) => {
+    const selected = item.id === selectedId ? " selected" : "";
+    return '<option value="' + escapeHtml(item.id) + '"' + selected + ">" + escapeHtml(item.name) + "</option>";
+  }).join("");
+}
+
+function compareColumn(item) {
+  if (!item) {
+    return '<article class="compare-col"><p class="lede">Choose a class.</p></article>';
+  }
+  return (
+    '<article class="compare-col">' +
+    difficultyBadge(item.difficulty) +
+    "<h2>" + escapeHtml(item.name) + "</h2>" +
+    '<p class="activity">' + escapeHtml(item.activityType) + "</p>" +
+    '<p class="compare-level">' + escapeHtml(item.difficulty) + "</p>" +
+    "</article>"
+  );
+}
+
+function renderCompare() {
+  const left = findClass(store.compareA);
+  const right = findClass(store.compareB);
+  const same = store.compareA && store.compareA === store.compareB;
+  const warning = same
+    ? '<p class="ack">Choose two different classes to compare their difficulty levels.</p>'
+    : "";
+  return (
+    topbar(true) +
+    '<main class="content">' +
+    "<h1>Compare</h1>" +
+    '<p class="lede">Pick two classes and see their difficulty levels side by side.</p>' +
+    warning +
+    '<div class="compare-picks">' +
+    '<label class="field"><span>First class</span><select id="compare-a">' + classOptions(store.compareA) + "</select></label>" +
+    '<label class="field"><span>Second class</span><select id="compare-b">' + classOptions(store.compareB) + "</select></label>" +
+    "</div>" +
+    '<div class="compare-grid">' + compareColumn(left) + compareColumn(right) + "</div>" +
+    "</main>" +
+    tabbar()
+  );
+}
+
 function render() {
-  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail";
+  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare";
   if (needsUser && !store.user) {
     store.screen = "register";
   }
@@ -326,6 +376,10 @@ function render() {
     app.innerHTML = item ? renderDetail() : renderClasses();
     return;
   }
+  if (store.screen === "compare") {
+    app.innerHTML = renderCompare();
+    return;
+  }
   app.innerHTML = renderRegister();
 }
 
@@ -342,8 +396,16 @@ function signOut() {
 
 function onInput(event) {
   const input = event.target;
-  if (!input.form || input.form.id !== "register-form" || !input.name) return;
-  store.registerDraft[input.name] = input.value;
+  if (input.form && input.form.id === "register-form" && input.name) {
+    store.registerDraft[input.name] = input.value;
+  }
+}
+
+function onChange(event) {
+  const select = event.target;
+  if (select.id === "compare-a") store.compareA = select.value;
+  if (select.id === "compare-b") store.compareB = select.value;
+  if (select.id === "compare-a" || select.id === "compare-b") render();
 }
 
 function onSubmit(event) {
@@ -392,6 +454,7 @@ function onClick(event) {
 function bindEvents() {
   const app = document.getElementById("app");
   app.addEventListener("input", onInput);
+  app.addEventListener("change", onChange);
   app.addEventListener("submit", onSubmit);
   app.addEventListener("click", onClick);
 }
