@@ -231,7 +231,7 @@ function renderClasses() {
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
       fact("Starts", item.starts) +
-      '<span class="open-cue">View duration and end time</span>' +
+      '<span class="open-cue">Open class details</span>' +
       "</button>"
     );
   }).join("");
@@ -263,6 +263,11 @@ function renderDetail() {
     fact("Starts", item.starts) +
     fact("Duration", item.duration) +
     fact("Ends", item.ends) +
+    "</article>" +
+    '<h2 class="section-title">Where it meets</h2>' +
+    '<article class="card">' +
+    fact("Venue", item.venue) +
+    fact("Street address", item.address) +
     "</article></main>" +
     tabbar()
   );
