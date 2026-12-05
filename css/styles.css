@@ -366,6 +366,31 @@ button.card:focus-visible { border-color: #9dceb6; }
   color: var(--ink);
 }
 
+.level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.level-row .eyebrow { margin: 0; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badge-beginner { background: var(--mint); color: var(--green-dark); }
+.badge-intermediate { background: #fff4e0; color: #8a5a00; }
+.badge-advanced { background: var(--danger-bg); color: var(--danger); }
+
 @media (max-width: 519px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }
