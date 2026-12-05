@@ -87,7 +87,8 @@ const store = {
   errors: {},
   selectedClassId: null,
   compareA: "yoga-morning",
-  compareB: "hiit-burn"
+  compareB: "hiit-burn",
+  bookingNoteId: null
 };
 
 function escapeHtml(value) {
@@ -232,13 +233,33 @@ function spotsLeft(item) {
   return Math.max(0, Number(item.capacity) - Number(item.enrolled));
 }
 
-function openSpotRow(item) {
+function statusRow(item) {
   const open = spotsLeft(item);
-  if (open < 1) return "";
-  const noun = open === 1 ? "spot" : "spots";
+  if (open >= 1) {
+    const noun = open === 1 ? "spot" : "spots";
+    return (
+      '<div class="status-row"><span class="status status-open">Available</span>' +
+      '<span class="spots-note">' + open + " " + noun + " left</span></div>"
+    );
+  }
   return (
-    '<div class="status-row"><span class="status status-open">Available</span>' +
-    '<span class="spots-note">' + open + " " + noun + " left</span></div>"
+    '<div class="status-row"><span class="status status-full">Full</span>' +
+    '<span class="spots-note">No spots left</span></div>'
+  );
+}
+
+function bookingBlock(item) {
+  const full = spotsLeft(item) < 1;
+  const note = store.bookingNoteId === item.id
+    ? '<p class="ack">Booking coming in Sprint 2</p>'
+    : "";
+  return (
+    '<h2 class="section-title">Booking</h2>' +
+    '<article class="card">' +
+    statusRow(item) +
+    '<button class="btn" type="button" data-action="book"' + (full ? " disabled" : "") + ">Book</button>" +
+    note +
+    "</article>"
   );
 }
 
@@ -264,7 +285,7 @@ function renderClasses() {
     return (
       '<button type="button" class="card" data-action="open-class" data-id="' + escapeHtml(item.id) + '">' +
       difficultyRow(item.difficulty) +
-      openSpotRow(item) +
+      statusRow(item) +
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
       fact("Starts", item.starts) +
@@ -298,7 +319,7 @@ function renderDetail() {
     '<button class="text-btn back" type="button" data-action="open-classes">Back to classes</button>' +
     "<h1>" + escapeHtml(item.name) + "</h1>" +
     difficultyRow(item.difficulty) +
-    openSpotRow(item) +
+    statusRow(item) +
     '<p class="lede">Review the schedule, location, and price before you decide to book.</p>' +
     '<article class="card">' +
     fact("Activity type", item.activityType) +
@@ -317,9 +338,11 @@ function renderDetail() {
     "</article>" +
     '<section class="expect">' +
     '<h2 class="section-title">What to expect</h2>' +
-    '<p class="expect-kicker">Available before booking</p>' +
+    '<p class="expect-kicker">Read this before you book</p>' +
     '<p class="expect-body">' + escapeHtml(item.description) + "</p>" +
-    "</section></main>" +
+    "</section>" +
+    bookingBlock(item) +
+    "</main>" +
     tabbar()
   );
 }
@@ -407,6 +430,7 @@ function signOut() {
   store.user = null;
   store.screen = "register";
   store.errors = {};
+  store.bookingNoteId = null;
   render();
 }
 
@@ -459,7 +483,14 @@ function onClick(event) {
   }
   if (action === "open-class") {
     store.selectedClassId = button.getAttribute("data-id");
+    store.bookingNoteId = null;
     store.screen = "detail";
+    render();
+  }
+  if (action === "book") {
+    const item = findClass(store.selectedClassId);
+    if (!item || spotsLeft(item) < 1) return;
+    store.bookingNoteId = item.id;
     render();
   }
   if (action === "sign-out") {
