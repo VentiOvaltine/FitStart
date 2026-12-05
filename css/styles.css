@@ -339,6 +339,13 @@ button.card:focus-visible { border-color: #9dceb6; }
   font-size: 22px;
 }
 
+.description {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 @media (max-width: 519px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }
