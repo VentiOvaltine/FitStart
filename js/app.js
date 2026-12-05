@@ -224,6 +224,7 @@ function renderClasses() {
       '<article class="card">' +
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
+      fact("Starts", item.starts) +
       "</article>"
     );
   }).join("");
@@ -232,7 +233,7 @@ function renderClasses() {
     topbar(true) +
     '<main class="content">' +
     "<h1>Upcoming classes</h1>" +
-    '<p class="lede">Showing all upcoming classes. You can browse the full list without entering a class name. Every card includes the class name and the activity type.</p>' +
+    '<p class="lede">Showing all upcoming classes. You can browse the full list without entering a class name. Every card includes the class name, the activity type, and the start time before any booking step.</p>' +
     cards +
     "</main>" +
     tabbar()
