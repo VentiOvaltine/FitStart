@@ -228,6 +228,31 @@ input:focus, select:focus, textarea:focus {
 
 .stack { display: flex; flex-direction: column; gap: 10px; }
 
+.success-panel { padding-top: 36px; text-align: center; }
+
+.success-mark {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--green);
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.hello-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.hello-card .lede { margin-bottom: 14px; }
+
 @media (max-width: 519px) {
   body { background: var(--bg); }
   .stage { padding: 0; display: block; }

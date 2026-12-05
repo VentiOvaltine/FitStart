@@ -84,8 +84,7 @@ const store = {
   users: [],
   classes: SEED_CLASSES.map((item) => Object.assign({}, item)),
   registerDraft: { name: "", email: "", password: "", phone: "" },
-  errors: {},
-  savedAck: false
+  errors: {}
 };
 
 function escapeHtml(value) {
@@ -141,16 +140,12 @@ function validateRegistration(draft) {
 function renderRegister() {
   const draft = store.registerDraft;
   const errors = store.errors;
-  const ack = store.savedAck
-    ? '<p class="ack">Your details were saved for this session.</p>'
-    : "";
 
   return (
     '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div></header>" +
     '<main class="content">' +
     "<h1>Create your account</h1>" +
     '<p class="lede">Enter the basic details we need to register you as a FitStart participant.</p>' +
-    ack +
     '<form id="register-form" novalidate>' +
     field("name", "Full name", draft.name, errors.name, "text", "Alex Morgan") +
     field("email", "Email", draft.email, errors.email, "email", "alex@university.edu") +
@@ -161,13 +156,62 @@ function renderRegister() {
   );
 }
 
+function renderSuccess() {
+  const name = store.user ? store.user.name : "there";
+  return (
+    '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div></header>" +
+    '<main class="content">' +
+    '<section class="success-panel">' +
+    '<div class="success-mark" aria-hidden="true">✓</div>' +
+    "<h1>You're registered</h1>" +
+    '<p class="lede">Welcome, ' + escapeHtml(name) + ". Your participant account is ready.</p>" +
+    '<button class="btn" type="button" data-action="go-home">Continue to home</button>' +
+    "</section></main>"
+  );
+}
+
+function renderHome() {
+  const name = store.user ? store.user.name : "";
+  return (
+    '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div>" +
+    '<button class="text-btn" type="button" data-action="sign-out">Sign out</button></header>' +
+    '<main class="content">' +
+    '<p class="eyebrow">Participant home</p>' +
+    "<h1>Hello, " + escapeHtml(name) + "</h1>" +
+    '<p class="lede">You are signed in to your new FitStart account. Sign out any time to return to registration.</p>' +
+    '<article class="hello-card">' +
+    "<h2>" + escapeHtml(name) + "</h2>" +
+    "<p class=\"lede\">" + escapeHtml(store.user.email) + "</p>" +
+    '<button class="btn secondary" type="button" data-action="sign-out">Sign out</button>' +
+    "</article></main>"
+  );
+}
+
 function render() {
+  if ((store.screen === "success" || store.screen === "home") && !store.user) {
+    store.screen = "register";
+  }
   const app = document.getElementById("app");
-  if (store.screen === "register") {
-    app.innerHTML = renderRegister();
+  if (store.screen === "success") {
+    app.innerHTML = renderSuccess();
+    return;
+  }
+  if (store.screen === "home") {
+    app.innerHTML = renderHome();
     return;
   }
   app.innerHTML = renderRegister();
+}
+
+function signOut() {
+  if (store.user) {
+    const id = store.user.id;
+    store.users = store.users.filter((user) => user.id !== id);
+  }
+  store.user = null;
+  store.screen = "register";
+  store.errors = {};
+  render();
 }
 
 function onInput(event) {
@@ -182,25 +226,41 @@ function onSubmit(event) {
   const errors = validateRegistration(store.registerDraft);
   store.errors = errors;
   if (Object.keys(errors).length > 0) {
-    store.savedAck = false;
     render();
     return;
   }
-  store.users.push({
+  const user = {
     id: "u" + Date.now(),
     name: store.registerDraft.name.trim(),
     email: store.registerDraft.email.trim(),
     password: store.registerDraft.password,
     phone: store.registerDraft.phone.trim()
-  });
-  store.savedAck = true;
+  };
+  store.users.push(user);
+  store.user = user;
+  store.registerDraft = { name: "", email: "", password: "", phone: "" };
+  store.screen = "success";
   render();
+}
+
+function onClick(event) {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const action = button.getAttribute("data-action");
+  if (action === "go-home") {
+    store.screen = "home";
+    render();
+  }
+  if (action === "sign-out") {
+    signOut();
+  }
 }
 
 function bindEvents() {
   const app = document.getElementById("app");
   app.addEventListener("input", onInput);
   app.addEventListener("submit", onSubmit);
+  app.addEventListener("click", onClick);
 }
 
 bindEvents();
