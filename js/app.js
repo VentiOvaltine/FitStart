@@ -156,10 +156,32 @@ function renderRegister() {
   );
 }
 
+function topbar(showSignOut) {
+  const action = showSignOut
+    ? '<button class="text-btn" type="button" data-action="sign-out">Sign out</button>'
+    : "";
+  return '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div>" + action + "</header>";
+}
+
+function tabbar() {
+  const tabs = [
+    { id: "home", label: "Home" },
+    { id: "classes", label: "Classes" }
+  ];
+  return (
+    '<nav class="tabbar" aria-label="Primary">' +
+    tabs.map((tab) => {
+      const active = store.screen === tab.id ? " active" : "";
+      return '<button type="button" class="tab' + active + '" data-action="go-tab" data-screen="' + tab.id + '">' + tab.label + "</button>";
+    }).join("") +
+    "</nav>"
+  );
+}
+
 function renderSuccess() {
   const name = store.user ? store.user.name : "there";
   return (
-    '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div></header>" +
+    topbar(false) +
     '<main class="content">' +
     '<section class="success-panel">' +
     '<div class="success-mark" aria-hidden="true">✓</div>' +
@@ -173,22 +195,46 @@ function renderSuccess() {
 function renderHome() {
   const name = store.user ? store.user.name : "";
   return (
-    '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div>" +
-    '<button class="text-btn" type="button" data-action="sign-out">Sign out</button></header>' +
+    topbar(true) +
     '<main class="content">' +
     '<p class="eyebrow">Participant home</p>' +
     "<h1>Hello, " + escapeHtml(name) + "</h1>" +
     '<p class="lede">You are signed in to your new FitStart account. Sign out any time to return to registration.</p>' +
     '<article class="hello-card">' +
     "<h2>" + escapeHtml(name) + "</h2>" +
-    "<p class=\"lede\">" + escapeHtml(store.user.email) + "</p>" +
+    '<p class="lede">' + escapeHtml(store.user.email) + "</p>" +
     '<button class="btn secondary" type="button" data-action="sign-out">Sign out</button>' +
-    "</article></main>"
+    "</article>" +
+    '<div class="home-actions"><button class="btn" type="button" data-action="open-classes">Browse classes</button></div>' +
+    "</main>" +
+    tabbar()
+  );
+}
+
+function renderClasses() {
+  const cards = store.classes.map((item) => {
+    return (
+      '<article class="card">' +
+      '<p class="activity">' + escapeHtml(item.activityType) + "</p>" +
+      "<h2>" + escapeHtml(item.name) + "</h2>" +
+      "</article>"
+    );
+  }).join("");
+
+  return (
+    topbar(true) +
+    '<main class="content">' +
+    "<h1>Upcoming classes</h1>" +
+    '<p class="lede">Each class lists its name and activity type.</p>' +
+    cards +
+    "</main>" +
+    tabbar()
   );
 }
 
 function render() {
-  if ((store.screen === "success" || store.screen === "home") && !store.user) {
+  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes";
+  if (needsUser && !store.user) {
     store.screen = "register";
   }
   const app = document.getElementById("app");
@@ -198,6 +244,10 @@ function render() {
   }
   if (store.screen === "home") {
     app.innerHTML = renderHome();
+    return;
+  }
+  if (store.screen === "classes") {
+    app.innerHTML = renderClasses();
     return;
   }
   app.innerHTML = renderRegister();
@@ -247,8 +297,10 @@ function onClick(event) {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const action = button.getAttribute("data-action");
-  if (action === "go-home") {
-    store.screen = "home";
+  if (action === "go-home" || action === "open-classes" || action === "go-tab") {
+    if (action === "go-home") store.screen = "home";
+    if (action === "open-classes") store.screen = "classes";
+    if (action === "go-tab") store.screen = button.getAttribute("data-screen");
     render();
   }
   if (action === "sign-out") {
