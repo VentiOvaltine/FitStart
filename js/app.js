@@ -1,0 +1,207 @@
+/* FitStart demo. State lives in memory only; a refresh restores the seed data. */
+
+const SEED_CLASSES = [
+  {
+    id: "yoga-morning",
+    name: "Morning Flow Yoga",
+    activityType: "Yoga",
+    starts: "Saturday, Dec 12 · 9:00 AM",
+    ends: "10:00 AM",
+    duration: "60 min",
+    venue: "Riverside Studio",
+    address: "120 Market Street",
+    price: 0,
+    description: "A slow, guided yoga session with breath work, standing poses, and a short relaxation at the end. You move at your own pace and learn how to set up a mat. No prior yoga experience is needed.",
+    difficulty: "Beginner",
+    capacity: 12,
+    enrolled: 5
+  },
+  {
+    id: "hiit-burn",
+    name: "HIIT Burn",
+    activityType: "HIIT",
+    starts: "Saturday, Dec 12 · 12:00 PM",
+    ends: "12:45 PM",
+    duration: "45 min",
+    venue: "Iron Yard Gym",
+    address: "88 Industrial Road",
+    price: 18,
+    description: "Short bursts of cardio and bodyweight strength with brief rests. Expect burpees, kettlebell swings, and fast footwork. This session is built for people who already train regularly.",
+    difficulty: "Advanced",
+    capacity: 10,
+    enrolled: 10
+  },
+  {
+    id: "strength-foundations",
+    name: "Strength Foundations",
+    activityType: "Strength",
+    starts: "Sunday, Dec 13 · 10:30 AM",
+    ends: "11:20 AM",
+    duration: "50 min",
+    venue: "Northside Athletic Club",
+    address: "45 Oak Avenue",
+    price: 15,
+    description: "Learn squat, hinge, and press patterns with dumbbells and machines. Coaches correct form and offer a scaled option for each lift. You should be comfortable with basic gym equipment.",
+    difficulty: "Intermediate",
+    capacity: 16,
+    enrolled: 7
+  },
+  {
+    id: "sunset-pilates",
+    name: "Sunset Pilates",
+    activityType: "Pilates",
+    starts: "Sunday, Dec 13 · 4:00 PM",
+    ends: "4:40 PM",
+    duration: "40 min",
+    venue: "Lakeside Pavilion",
+    address: "7 Harbor Lane",
+    price: 12,
+    description: "Mat Pilates focused on core control, posture, and steady breathing. The pace is calm, and the instructor demonstrates every exercise before you try it.",
+    difficulty: "Beginner",
+    capacity: 14,
+    enrolled: 6
+  },
+  {
+    id: "boxing-basics",
+    name: "Boxing Basics",
+    activityType: "Boxing",
+    starts: "Monday, Dec 14 · 6:00 PM",
+    ends: "6:50 PM",
+    duration: "50 min",
+    venue: "West End Boxing Club",
+    address: "310 Cedar Street",
+    price: 20,
+    description: "Footwork, jab-cross combinations, and bag rounds. Gloves are provided, and you will not spar. The coach explains each drill in plain language and keeps the group moving.",
+    difficulty: "Intermediate",
+    capacity: 12,
+    enrolled: 11
+  }
+];
+
+const store = {
+  screen: "register",
+  user: null,
+  users: [],
+  classes: SEED_CLASSES.map((item) => Object.assign({}, item)),
+  registerDraft: { name: "", email: "", password: "", phone: "" },
+  errors: {},
+  savedAck: false
+};
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function brandMark() {
+  return (
+    '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true">' +
+    '<rect width="32" height="32" rx="9" fill="#137a4b"/>' +
+    '<path d="M9 21c4-1 6.2-6.2 6.2-12.2 4.2 3.2 7.3 8 7.3 13.2A7.2 7.2 0 0 1 9 21z" fill="#fff"/>' +
+    "</svg>"
+  );
+}
+
+function field(name, label, value, error, type, placeholder) {
+  return (
+    '<label class="field' + (error ? " invalid" : "") + '">' +
+    "<span>" + escapeHtml(label) + "</span>" +
+    '<input name="' + escapeHtml(name) + '" type="' + type + '" value="' + escapeHtml(value) + '" placeholder="' + escapeHtml(placeholder || "") + '">' +
+    (error ? '<small class="field-error">' + escapeHtml(error) + "</small>" : "") +
+    "</label>"
+  );
+}
+
+function validateRegistration(draft) {
+  const errors = {};
+  const name = draft.name.trim();
+  const email = draft.email.trim();
+  const phone = draft.phone.trim();
+
+  if (name.length < 2) {
+    errors.name = "Enter your name (at least 2 characters).";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = "Enter a valid email address.";
+  } else if (store.users.some((user) => user.email.toLowerCase() === email.toLowerCase())) {
+    errors.email = "That email is already registered in this session.";
+  }
+  if (draft.password.length < 6) {
+    errors.password = "Use at least 6 characters.";
+  }
+  if (phone && !/^[0-9+().\-\s]{7,20}$/.test(phone)) {
+    errors.phone = "Enter a phone number, or leave this blank.";
+  }
+  return errors;
+}
+
+function renderRegister() {
+  const draft = store.registerDraft;
+  const errors = store.errors;
+  const ack = store.savedAck
+    ? '<p class="ack">Your details were saved for this session.</p>'
+    : "";
+
+  return (
+    '<header class="topbar"><div class="brand">' + brandMark() + "FitStart</div></header>" +
+    '<main class="content">' +
+    "<h1>Create your account</h1>" +
+    '<p class="lede">Enter the basic details we need to register you as a FitStart participant.</p>' +
+    ack +
+    '<form id="register-form" novalidate>' +
+    field("name", "Full name", draft.name, errors.name, "text", "Alex Morgan") +
+    field("email", "Email", draft.email, errors.email, "email", "alex@university.edu") +
+    field("password", "Password", draft.password, errors.password, "password", "At least 6 characters") +
+    field("phone", "Phone (optional)", draft.phone, errors.phone, "tel", "555-0100") +
+    '<button class="btn" type="submit">Create account</button>' +
+    "</form></main>"
+  );
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (store.screen === "register") {
+    app.innerHTML = renderRegister();
+    return;
+  }
+  app.innerHTML = renderRegister();
+}
+
+function onInput(event) {
+  const input = event.target;
+  if (!input.form || input.form.id !== "register-form" || !input.name) return;
+  store.registerDraft[input.name] = input.value;
+}
+
+function onSubmit(event) {
+  if (event.target.id !== "register-form") return;
+  event.preventDefault();
+  const errors = validateRegistration(store.registerDraft);
+  store.errors = errors;
+  if (Object.keys(errors).length > 0) {
+    store.savedAck = false;
+    render();
+    return;
+  }
+  store.users.push({
+    id: "u" + Date.now(),
+    name: store.registerDraft.name.trim(),
+    email: store.registerDraft.email.trim(),
+    password: store.registerDraft.password,
+    phone: store.registerDraft.phone.trim()
+  });
+  store.savedAck = true;
+  render();
+}
+
+function bindEvents() {
+  const app = document.getElementById("app");
+  app.addEventListener("input", onInput);
+  app.addEventListener("submit", onSubmit);
+}
+
+bindEvents();
+render();
