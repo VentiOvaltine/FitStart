@@ -224,6 +224,10 @@ function findClass(id) {
   return store.classes.find((item) => item.id === id) || null;
 }
 
+function formatPrice(amount) {
+  return "$" + Number(amount);
+}
+
 function renderClasses() {
   const cards = store.classes.map((item) => {
     return (
@@ -259,7 +263,7 @@ function renderDetail() {
     '<main class="content">' +
     '<button class="text-btn back" type="button" data-action="open-classes">Back to classes</button>' +
     "<h1>" + escapeHtml(item.name) + "</h1>" +
-    '<p class="lede">Schedule details are here before you decide to book.</p>' +
+    '<p class="lede">Review the schedule, location, and price before you decide to book.</p>' +
     '<article class="card">' +
     fact("Activity type", item.activityType) +
     fact("Starts", item.starts) +
@@ -270,6 +274,10 @@ function renderDetail() {
     '<article class="card">' +
     fact("Venue", item.venue) +
     fact("Street address", item.address) +
+    "</article>" +
+    '<h2 class="section-title">Price</h2>' +
+    '<article class="card">' +
+    fact("Price", formatPrice(item.price)) +
     "</article></main>" +
     tabbar()
   );
