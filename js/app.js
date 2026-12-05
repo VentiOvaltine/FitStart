@@ -213,6 +213,15 @@ function renderHome() {
   );
 }
 
+function difficultyBadge(level) {
+  const tone = String(level || "beginner").toLowerCase().replace(/[^a-z]/g, "");
+  return '<span class="badge badge-' + tone + '">' + escapeHtml(level) + "</span>";
+}
+
+function difficultyRow(level) {
+  return '<div class="level-row"><span class="eyebrow">Difficulty</span>' + difficultyBadge(level) + "</div>";
+}
+
 function fact(label, value, valueClass) {
   const extra = valueClass ? " " + valueClass : "";
   return (
@@ -234,6 +243,7 @@ function renderClasses() {
   const cards = store.classes.map((item) => {
     return (
       '<button type="button" class="card" data-action="open-class" data-id="' + escapeHtml(item.id) + '">' +
+      difficultyRow(item.difficulty) +
       fact("Class name", item.name) +
       fact("Activity type", item.activityType) +
       fact("Starts", item.starts) +
@@ -266,6 +276,7 @@ function renderDetail() {
     '<main class="content">' +
     '<button class="text-btn back" type="button" data-action="open-classes">Back to classes</button>' +
     "<h1>" + escapeHtml(item.name) + "</h1>" +
+    difficultyRow(item.difficulty) +
     '<p class="lede">Review the schedule, location, and price before you decide to book.</p>' +
     '<article class="card">' +
     fact("Activity type", item.activityType) +
