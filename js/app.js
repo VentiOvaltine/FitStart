@@ -291,7 +291,9 @@ function difficultyRow(level) {
 }
 
 function spotsLeft(item) {
-  return Math.max(0, Number(item.capacity) - Number(item.enrolled));
+  const reserved = store.reservations.filter(reservation =>
+    reservation.classId === item.id && reservation.status === "confirmed").length;
+  return Math.max(0, Number(item.capacity) - Number(item.enrolled) - reserved);
 }
 
 function statusRow(item) {
@@ -320,7 +322,7 @@ function reserveClass(classId) {
   if (activeReservation(store.user.id, item.id)) return { error: "You already booked this class." };
   if (spotsLeft(item) < 1) return { error: "This class is full." };
   const reservation = { id: "r" + (store.reservations.length + 1), userId: store.user.id,
-    classId: item.id, status: "confirmed" };
+    classId: item.id, status: "confirmed", bookedAt: Date.now() };
   store.reservations.push(reservation);
   return { reservation };
 }
