@@ -108,6 +108,7 @@ const store = {
   reservations: [],
   bookingError: "",
   confirmationId: null,
+  cancellationNote: "",
   publishedId: null,
   publishDraft: {
     name: "",
@@ -432,10 +433,23 @@ function upcomingReservations() {
   }).sort((a, b) => findClass(a.classId).startsAt - findClass(b.classId).startsAt);
 }
 
+function cancelReservation(id) {
+  const record = store.reservations.find(record => record.id === id && store.user &&
+    record.userId === store.user.id && record.status === "confirmed");
+  const item = record && findClass(record.classId);
+  if (!item || item.startsAt <= Date.now()) return false;
+  record.status = "cancelled";
+  record.cancelledAt = Date.now();
+  return true;
+}
+
 function renderReservations() {
   const cards = upcomingReservations().map(record => '<article class="card">' +
-    reservationDetails(findClass(record.classId)) + "</article>").join("");
+    reservationDetails(findClass(record.classId)) +
+    '<button class="btn secondary" type="button" data-action="cancel-booking" data-id="' +
+    escapeHtml(record.id) + '">Cancel reservation</button></article>').join("");
   return topbar(true) + '<main class="content"><h1>Upcoming reservations</h1>' +
+    (store.cancellationNote ? '<p class="ack" role="status">' + escapeHtml(store.cancellationNote) + "</p>" : "") +
     (cards || '<p class="lede">You have no upcoming reservations.</p>') +
     '<button class="btn secondary" data-action="open-classes" type="button">Browse classes</button>' +
     '</main>' + tabbar();
@@ -627,6 +641,7 @@ function signOut() {
   store.errors = {};
   store.bookingNoteId = null;
   store.confirmationId = null;
+  store.cancellationNote = "";
   store.bookingError = "";
   store.selectedClassId = null;
   render();
@@ -787,6 +802,12 @@ function onClick(event) {
       store.confirmationId = result.reservation.id;
       store.screen = "confirmation";
     }
+    render();
+  }
+  if (action === "cancel-booking") {
+    if (!window.confirm("Cancel this reservation and release your spot?")) return;
+    store.cancellationNote = cancelReservation(button.getAttribute("data-id"))
+      ? "Reservation cancelled." : "Unable to cancel this reservation.";
     render();
   }
   if (action === "sign-out") {
