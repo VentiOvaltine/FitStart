@@ -104,7 +104,6 @@ const store = {
   selectedClassId: null,
   compareA: "yoga-morning",
   compareB: "hiit-burn",
-  bookingNoteId: null,
   reservations: [],
   bookingError: "",
   confirmationId: null,
@@ -643,7 +642,6 @@ function signOut() {
   store.loginDraft = { email: "", password: "" };
   store.loginError = "";
   store.errors = {};
-  store.bookingNoteId = null;
   store.confirmationId = null;
   store.cancellationNote = "";
   store.bookingError = "";
@@ -727,7 +725,6 @@ function onSubmit(event) {
     store.classes.push(created);
     store.selectedClassId = created.id;
     store.publishedId = created.id;
-    store.bookingNoteId = null;
     store.publishDraft = {
       name: "",
       activityType: "Yoga",
@@ -793,7 +790,6 @@ function onClick(event) {
   if (action === "open-class") {
     store.bookingError = "";
     store.selectedClassId = button.getAttribute("data-id");
-    store.bookingNoteId = null;
     store.screen = "detail";
     render();
   }
