@@ -429,7 +429,7 @@ function upcomingReservations() {
     const item = findClass(record.classId);
     return record.userId === store.user.id && record.status === "confirmed" &&
       item && item.startsAt > Date.now();
-  });
+  }).sort((a, b) => findClass(a.classId).startsAt - findClass(b.classId).startsAt);
 }
 
 function renderReservations() {
