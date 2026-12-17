@@ -78,11 +78,25 @@ const SEED_CLASSES = [
   }
 ];
 
+function seedSchedule(item, index) {
+  const offsets = [1, 1, 2, 2, 3];
+  const hours = [9, 12, 10, 16, 18];
+  const start = new Date();
+  start.setDate(start.getDate() + offsets[index]);
+  start.setHours(hours[index], index === 2 ? 30 : 0, 0, 0);
+  return { ...item, startsAt: start.getTime(), starts: formatStart(start) };
+}
+
+function formatStart(date) {
+  return date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" }) +
+    " · " + date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
 const store = {
   screen: "register",
   user: null,
   users: [],
-  classes: SEED_CLASSES.map((item) => Object.assign({}, item)),
+  classes: SEED_CLASSES.map(seedSchedule),
   registerDraft: { name: "", email: "", password: "", phone: "" },
   errors: {},
   loginDraft: { email: "", password: "" },
@@ -231,6 +245,7 @@ function tabbar() {
   const tabs = [
     { id: "home", label: "Home" },
     { id: "classes", label: "Classes" },
+    { id: "reservations", label: "Bookings" },
     { id: "compare", label: "Compare" },
     { id: "publish", label: "Publish" }
   ];
@@ -274,6 +289,7 @@ function renderHome() {
     "</article>" +
     '<div class="home-actions">' +
     '<button class="btn" type="button" data-action="open-classes">Browse classes</button>' +
+    '<button class="btn secondary" type="button" data-action="go-tab" data-screen="reservations">My bookings</button>' +
     '<button class="btn secondary" type="button" data-action="go-tab" data-screen="compare">Compare difficulty</button>' +
     '<button class="btn secondary" type="button" data-action="go-tab" data-screen="publish">Publish a class</button>' +
     "</div>" +
@@ -321,6 +337,7 @@ function reserveClass(classId) {
   const item = findClass(classId);
   if (!store.user || !item) return { error: "Sign in and select a class." };
   if (activeReservation(store.user.id, item.id)) return { error: "You already booked this class." };
+  if (item.startsAt <= Date.now()) return { error: "This class has already started." };
   if (spotsLeft(item) < 1) return { error: "This class is full." };
   const reservation = { id: "r" + (store.reservations.length + 1), userId: store.user.id,
     classId: item.id, status: "confirmed", bookedAt: Date.now() };
@@ -329,7 +346,7 @@ function reserveClass(classId) {
 }
 
 function bookingBlock(item) {
-  const full = spotsLeft(item) < 1;
+  const full = spotsLeft(item) < 1 || item.startsAt <= Date.now();
   const booked = store.user && activeReservation(store.user.id, item.id);
   const note = store.bookingError ? '<p class="field-error" role="alert">' + escapeHtml(store.bookingError) + "</p>" : "";
   return (
@@ -360,7 +377,7 @@ function formatPrice(amount) {
 }
 
 function renderClasses() {
-  const cards = store.classes.map((item) => {
+  const cards = store.classes.filter(item => item.startsAt > Date.now()).map((item) => {
     return (
       '<button type="button" class="card" data-action="open-class" data-id="' + escapeHtml(item.id) + '">' +
       difficultyRow(item.difficulty) +
@@ -401,8 +418,27 @@ function renderConfirmation() {
     '<div class="success-mark" aria-hidden="true">✓</div><h1>Booking confirmed</h1>' +
     '<p class="lede" role="status">Your spot is reserved.</p>' +
     (item ? '<article class="card">' + reservationDetails(item) + "</article>" : "") +
-    '<button class="btn" type="button" data-action="open-classes">Browse more classes</button>' +
+    '<button class="btn" type="button" data-action="go-tab" data-screen="reservations">View my bookings</button>' +
+    '<button class="btn secondary" type="button" data-action="open-classes">Browse more classes</button>' +
     '</section></main>' + tabbar();
+}
+
+function upcomingReservations() {
+  if (!store.user) return [];
+  return store.reservations.filter(record => {
+    const item = findClass(record.classId);
+    return record.userId === store.user.id && record.status === "confirmed" &&
+      item && item.startsAt > Date.now();
+  });
+}
+
+function renderReservations() {
+  const cards = upcomingReservations().map(record => '<article class="card"><h2>' +
+    escapeHtml(findClass(record.classId).name) + '</h2></article>').join("");
+  return topbar(true) + '<main class="content"><h1>Upcoming reservations</h1>' +
+    (cards || '<p class="lede">You have no upcoming reservations.</p>') +
+    '<button class="btn secondary" data-action="open-classes" type="button">Browse classes</button>' +
+    '</main>' + tabbar();
 }
 
 function renderDetail() {
@@ -498,7 +534,8 @@ function validatePublish(draft) {
   if (draft.description.trim().length < 20) {
     errors.description = "Describe what participants can expect (at least 20 characters).";
   }
-  if (!draft.starts.trim()) errors.starts = "Enter when the class starts.";
+  const start = new Date(draft.starts).getTime();
+  if (!Number.isFinite(start) || start <= Date.now()) errors.starts = "Enter a future start date and time.";
   if (!draft.duration.trim()) errors.duration = "Enter the duration.";
   if (!draft.ends.trim()) errors.ends = "Enter when the class ends.";
   if (draft.venue.trim().length < 2) errors.venue = "Enter the venue name.";
@@ -528,7 +565,7 @@ function renderPublish() {
     selectField("activityType", "Activity type", draft.activityType, errors.activityType, ACTIVITY_TYPES) +
     textArea("description", "Description", draft.description, errors.description, "What will participants do in this class?") +
     '<h2 class="section-title">Schedule</h2>' +
-    field("starts", "Starts", draft.starts, errors.starts, "text", "Wednesday, Dec 16 · 7:00 PM") +
+    field("starts", "Starts", draft.starts, errors.starts, "datetime-local", "") +
     field("duration", "Duration", draft.duration, errors.duration, "text", "45 min") +
     field("ends", "Ends", draft.ends, errors.ends, "text", "7:45 PM") +
     '<h2 class="section-title">Location</h2>' +
@@ -545,12 +582,13 @@ function renderPublish() {
 }
 
 function render() {
-  const needsUser = store.screen === "confirmation" || store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare" || store.screen === "publish";
+  const needsUser = store.screen === "reservations" || store.screen === "confirmation" || store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare" || store.screen === "publish";
   if (needsUser && !store.user) {
     store.screen = "register";
   }
   const app = document.getElementById("app");
   if (store.screen === "login") { app.innerHTML = renderLogin(); return; }
+  if (store.screen === "reservations") { app.innerHTML = renderReservations(); return; }
   if (store.screen === "confirmation") { app.innerHTML = renderConfirmation(); return; }
   if (store.screen === "success") {
     app.innerHTML = renderSuccess();
@@ -655,7 +693,8 @@ function onSubmit(event) {
       id: "class-" + Date.now(),
       name: draft.name.trim(),
       activityType: draft.activityType,
-      starts: draft.starts.trim(),
+      startsAt: new Date(draft.starts).getTime(),
+      starts: formatStart(new Date(draft.starts)),
       ends: draft.ends.trim(),
       duration: draft.duration.trim(),
       venue: draft.venue.trim(),
@@ -726,7 +765,7 @@ function onClick(event) {
     if (action === "open-classes") store.screen = "classes";
     if (action === "go-tab") {
       const next = button.getAttribute("data-screen");
-      if (next === "home" || next === "classes" || next === "compare" || next === "publish") {
+      if (next === "reservations" || next === "home" || next === "classes" || next === "compare" || next === "publish") {
         store.screen = next;
       }
     }
