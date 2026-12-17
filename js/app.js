@@ -209,6 +209,7 @@ function renderLogin() {
   const draft = store.loginDraft;
   return topbar(false) + '<main class="content"><h1>Sign in</h1>' +
     '<p class="lede">Use the account you registered in this demo session.</p>' +
+    (store.loginError ? '<p class="field-error" role="alert">' + escapeHtml(store.loginError) + '</p>' : '') +
     '<form id="login-form" novalidate>' +
     field("email", "Email", draft.email, "", "email", "alex@university.edu") +
     field("password", "Password", "", "", "password", "Your password") +
@@ -585,7 +586,10 @@ function authenticate(email, password) {
 function onSubmit(event) {
   if (event.target.id === "login-form") {
     event.preventDefault();
-    const user = authenticate(store.loginDraft.email, store.loginDraft.password);
+    const { email, password } = store.loginDraft;
+    const user = email.trim() && password ? authenticate(email, password) : null;
+    store.loginError = user ? "" : (!email.trim() || !password
+      ? "Enter your email and password." : "Incorrect email or password.");
     store.loginDraft.password = "";
     if (user) {
       store.user = user;
