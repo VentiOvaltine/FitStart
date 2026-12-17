@@ -433,8 +433,8 @@ function upcomingReservations() {
 }
 
 function renderReservations() {
-  const cards = upcomingReservations().map(record => '<article class="card"><h2>' +
-    escapeHtml(findClass(record.classId).name) + '</h2></article>').join("");
+  const cards = upcomingReservations().map(record => '<article class="card">' +
+    reservationDetails(findClass(record.classId)) + "</article>").join("");
   return topbar(true) + '<main class="content"><h1>Upcoming reservations</h1>' +
     (cards || '<p class="lede">You have no upcoming reservations.</p>') +
     '<button class="btn secondary" data-action="open-classes" type="button">Browse classes</button>' +
