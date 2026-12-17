@@ -309,9 +309,16 @@ function statusRow(item) {
   );
 }
 
+function activeReservation(userId, classId) {
+  return store.reservations.find(reservation => reservation.userId === userId &&
+    reservation.classId === classId && reservation.status === "confirmed");
+}
+
 function reserveClass(classId) {
   const item = findClass(classId);
   if (!store.user || !item) return { error: "Sign in and select a class." };
+  if (activeReservation(store.user.id, item.id)) return { error: "You already booked this class." };
+  if (spotsLeft(item) < 1) return { error: "This class is full." };
   const reservation = { id: "r" + (store.reservations.length + 1), userId: store.user.id,
     classId: item.id, status: "confirmed" };
   store.reservations.push(reservation);
@@ -320,12 +327,13 @@ function reserveClass(classId) {
 
 function bookingBlock(item) {
   const full = spotsLeft(item) < 1;
+  const booked = store.user && activeReservation(store.user.id, item.id);
   const note = store.bookingError ? '<p class="field-error" role="alert">' + escapeHtml(store.bookingError) + "</p>" : "";
   return (
     '<h2 class="section-title">Booking</h2>' +
     '<article class="card">' +
     statusRow(item) +
-    '<button class="btn" type="button" data-action="book"' + (full ? " disabled" : "") + ">Book</button>" +
+    '<button class="btn" type="button" data-action="book"' + ((full || booked) ? " disabled" : "") + ">" + (booked ? "Already booked" : "Book") + "</button>" +
     note +
     "</article>"
   );
