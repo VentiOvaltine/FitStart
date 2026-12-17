@@ -393,8 +393,10 @@ function reservationDetails(item) {
 }
 
 function renderConfirmation() {
-  const reservation = store.reservations.find(record => record.id === store.confirmationId);
+  const reservation = store.reservations.find(record => record.id === store.confirmationId &&
+    store.user && record.userId === store.user.id && record.status === "confirmed");
   const item = reservation && findClass(reservation.classId);
+  if (!item) return renderClasses();
   return topbar(true) + '<main class="content"><section class="success-panel">' +
     '<div class="success-mark" aria-hidden="true">✓</div><h1>Booking confirmed</h1>' +
     '<p class="lede" role="status">Your spot is reserved.</p>' +
@@ -586,6 +588,9 @@ function signOut() {
   store.loginError = "";
   store.errors = {};
   store.bookingNoteId = null;
+  store.confirmationId = null;
+  store.bookingError = "";
+  store.selectedClassId = null;
   render();
 }
 
@@ -737,6 +742,7 @@ function onClick(event) {
   if (action === "book") {
     const item = findClass(store.selectedClassId);
     const result = reserveClass(item && item.id);
+    store.confirmationId = null;
     store.bookingError = result.error || "";
     if (result.reservation) {
       store.confirmationId = result.reservation.id;
