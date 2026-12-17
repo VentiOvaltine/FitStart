@@ -91,6 +91,8 @@ const store = {
   compareA: "yoga-morning",
   compareB: "hiit-burn",
   bookingNoteId: null,
+  reservations: [],
+  bookingError: "",
   publishedId: null,
   publishDraft: {
     name: "",
@@ -307,11 +309,18 @@ function statusRow(item) {
   );
 }
 
+function reserveClass(classId) {
+  const item = findClass(classId);
+  if (!store.user || !item) return { error: "Sign in and select a class." };
+  const reservation = { id: "r" + (store.reservations.length + 1), userId: store.user.id,
+    classId: item.id, status: "confirmed" };
+  store.reservations.push(reservation);
+  return { reservation };
+}
+
 function bookingBlock(item) {
   const full = spotsLeft(item) < 1;
-  const note = store.bookingNoteId === item.id
-    ? '<p class="ack">Booking coming in Sprint 2</p>'
-    : "";
+  const note = store.bookingError ? '<p class="field-error" role="alert">' + escapeHtml(store.bookingError) + "</p>" : "";
   return (
     '<h2 class="section-title">Booking</h2>' +
     '<article class="card">' +
@@ -691,6 +700,7 @@ function onClick(event) {
     render();
   }
   if (action === "open-class") {
+    store.bookingError = "";
     store.selectedClassId = button.getAttribute("data-id");
     store.bookingNoteId = null;
     store.screen = "detail";
@@ -698,8 +708,8 @@ function onClick(event) {
   }
   if (action === "book") {
     const item = findClass(store.selectedClassId);
-    if (!item || spotsLeft(item) < 1) return;
-    store.bookingNoteId = item.id;
+    const result = reserveClass(item && item.id);
+    store.bookingError = result.error || "";
     render();
   }
   if (action === "sign-out") {
