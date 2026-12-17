@@ -387,10 +387,18 @@ function renderClasses() {
   );
 }
 
+function reservationDetails(item) {
+  return fact("Class", item.name) + fact("Date and time", item.starts) +
+    fact("Ends", item.ends) + fact("Venue", item.venue) + fact("Street address", item.address);
+}
+
 function renderConfirmation() {
+  const reservation = store.reservations.find(record => record.id === store.confirmationId);
+  const item = reservation && findClass(reservation.classId);
   return topbar(true) + '<main class="content"><section class="success-panel">' +
     '<div class="success-mark" aria-hidden="true">✓</div><h1>Booking confirmed</h1>' +
     '<p class="lede" role="status">Your spot is reserved.</p>' +
+    (item ? '<article class="card">' + reservationDetails(item) + "</article>" : "") +
     '<button class="btn" type="button" data-action="open-classes">Browse more classes</button>' +
     '</section></main>' + tabbar();
 }
