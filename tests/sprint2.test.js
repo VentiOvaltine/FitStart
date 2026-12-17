@@ -22,3 +22,20 @@ test("confirmation matches an owned, confirmed reservation; failures do not conf
   run('store.user = { id: "b" };');
   assert.doesNotMatch(run('renderConfirmation()'), /Booking confirmed/);
 });
+
+test("booking consumes capacity and cancellation releases exactly one spot", () => {
+  const { run } = demo();
+  run('store.user = { id: "a" };');
+  const left = run('spotsLeft(findClass("boxing-basics"))');
+  const booking = run('reserveClass("boxing-basics").reservation');
+  assert.equal(left, 1);
+  assert.equal(run('spotsLeft(findClass("boxing-basics"))'), 0);
+  run('store.user = { id: "b" };');
+  assert.match(run('reserveClass("boxing-basics").error'), /full/);
+  assert.equal(run('cancelReservation("' + booking.id + '")'), false);
+  run('store.user = { id: "a" };');
+  assert.equal(run('cancelReservation("' + booking.id + '")'), true);
+  assert.equal(run('spotsLeft(findClass("boxing-basics"))'), 1);
+  assert.equal(run('cancelReservation("' + booking.id + '")'), false);
+  assert.equal(run('spotsLeft(findClass("boxing-basics"))'), 1);
+});

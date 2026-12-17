@@ -308,9 +308,13 @@ function difficultyRow(level) {
   return '<div class="level-row"><span class="eyebrow">Difficulty</span>' + difficultyBadge(level) + "</div>";
 }
 
+function confirmedCount(classId) {
+  return store.reservations.filter(reservation =>
+    reservation.classId === classId && reservation.status === "confirmed").length;
+}
+
 function spotsLeft(item) {
-  const reserved = store.reservations.filter(reservation =>
-    reservation.classId === item.id && reservation.status === "confirmed").length;
+  const reserved = confirmedCount(item.id);
   return Math.max(0, Number(item.capacity) - Number(item.enrolled) - reserved);
 }
 
@@ -807,7 +811,7 @@ function onClick(event) {
   if (action === "cancel-booking") {
     if (!window.confirm("Cancel this reservation and release your spot?")) return;
     store.cancellationNote = cancelReservation(button.getAttribute("data-id"))
-      ? "Reservation cancelled." : "Unable to cancel this reservation.";
+      ? "Reservation cancelled. Your spot is available again." : "Unable to cancel this reservation.";
     render();
   }
   if (action === "sign-out") {
