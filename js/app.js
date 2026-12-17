@@ -262,7 +262,7 @@ function renderHome() {
     '<main class="content">' +
     '<p class="eyebrow">Participant home</p>' +
     "<h1>Hello, " + escapeHtml(name) + "</h1>" +
-    '<p class="lede">You are signed in to your new FitStart account. Sign out any time to return to registration.</p>' +
+    '<p class="lede">You are signed in to your FitStart account.</p>' +
     '<article class="hello-card">' +
     "<h2>" + escapeHtml(name) + "</h2>" +
     '<p class="lede">' + escapeHtml(store.user.email) + "</p>" +
@@ -542,12 +542,10 @@ function render() {
 }
 
 function signOut() {
-  if (store.user) {
-    const id = store.user.id;
-    store.users = store.users.filter((user) => user.id !== id);
-  }
   store.user = null;
-  store.screen = "register";
+  store.screen = "login";
+  store.loginDraft = { email: "", password: "" };
+  store.loginError = "";
   store.errors = {};
   store.bookingNoteId = null;
   render();
@@ -578,8 +576,25 @@ function onChange(event) {
   if (select.id === "compare-a" || select.id === "compare-b") render();
 }
 
+function authenticate(email, password) {
+  return store.users.find(user =>
+    user.email.toLowerCase() === email.trim().toLowerCase() &&
+    user.password === password) || null;
+}
+
 function onSubmit(event) {
-  if (event.target.id === "login-form") { event.preventDefault(); return; }
+  if (event.target.id === "login-form") {
+    event.preventDefault();
+    const user = authenticate(store.loginDraft.email, store.loginDraft.password);
+    store.loginDraft.password = "";
+    if (user) {
+      store.user = user;
+      store.loginDraft.email = "";
+      store.screen = "home";
+    }
+    render();
+    return;
+  }
   if (event.target.id === "publish-form") {
     event.preventDefault();
     const errors = validatePublish(store.publishDraft);
@@ -636,7 +651,7 @@ function onSubmit(event) {
     return;
   }
   const user = {
-    id: "u" + Date.now(),
+    id: "u" + (store.users.length + 1),
     name: store.registerDraft.name.trim(),
     email: store.registerDraft.email.trim(),
     password: store.registerDraft.password,
