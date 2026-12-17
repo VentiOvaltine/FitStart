@@ -85,6 +85,8 @@ const store = {
   classes: SEED_CLASSES.map((item) => Object.assign({}, item)),
   registerDraft: { name: "", email: "", password: "", phone: "" },
   errors: {},
+  loginDraft: { email: "", password: "" },
+  loginError: "",
   selectedClassId: null,
   compareA: "yoga-morning",
   compareB: "hiit-burn",
@@ -199,8 +201,19 @@ function renderRegister() {
     field("password", "Password", draft.password, errors.password, "password", "At least 6 characters") +
     field("phone", "Phone (optional)", draft.phone, errors.phone, "tel", "555-0100") +
     '<button class="btn" type="submit">Create account</button>' +
-    "</form></main>"
+    '</form><p>Already registered? <button class="text-btn" type="button" data-action="show-login">Sign in</button></p></main>'
   );
+}
+
+function renderLogin() {
+  const draft = store.loginDraft;
+  return topbar(false) + '<main class="content"><h1>Sign in</h1>' +
+    '<p class="lede">Use the account you registered in this demo session.</p>' +
+    '<form id="login-form" novalidate>' +
+    field("email", "Email", draft.email, "", "email", "alex@university.edu") +
+    field("password", "Password", "", "", "password", "Your password") +
+    '<button class="btn" type="submit">Sign in</button></form>' +
+    '<p>New to FitStart? <button class="text-btn" type="button" data-action="show-register">Create account</button></p></main>';
 }
 
 function topbar(showSignOut) {
@@ -498,6 +511,7 @@ function render() {
     store.screen = "register";
   }
   const app = document.getElementById("app");
+  if (store.screen === "login") { app.innerHTML = renderLogin(); return; }
   if (store.screen === "success") {
     app.innerHTML = renderSuccess();
     return;
@@ -542,6 +556,7 @@ function signOut() {
 function onInput(event) {
   const input = event.target;
   if (!input.form || !input.name) return;
+  if (input.form.id === "login-form") store.loginDraft[input.name] = input.value;
   if (input.form.id === "register-form") {
     store.registerDraft[input.name] = input.value;
   }
@@ -564,6 +579,7 @@ function onChange(event) {
 }
 
 function onSubmit(event) {
+  if (event.target.id === "login-form") { event.preventDefault(); return; }
   if (event.target.id === "publish-form") {
     event.preventDefault();
     const errors = validatePublish(store.publishDraft);
@@ -637,6 +653,13 @@ function onClick(event) {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const action = button.getAttribute("data-action");
+  if (action === "show-login" || action === "show-register") {
+    store.loginDraft = { email: "", password: "" };
+    store.loginError = "";
+    store.screen = action === "show-login" ? "login" : "register";
+    render();
+    return;
+  }
   if (action === "go-home" || action === "open-classes" || action === "go-tab") {
     if (action === "go-home") store.screen = "home";
     if (action === "open-classes") store.screen = "classes";
