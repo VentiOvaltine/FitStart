@@ -93,6 +93,7 @@ const store = {
   bookingNoteId: null,
   reservations: [],
   bookingError: "",
+  confirmationId: null,
   publishedId: null,
   publishDraft: {
     name: "",
@@ -386,6 +387,14 @@ function renderClasses() {
   );
 }
 
+function renderConfirmation() {
+  return topbar(true) + '<main class="content"><section class="success-panel">' +
+    '<div class="success-mark" aria-hidden="true">✓</div><h1>Booking confirmed</h1>' +
+    '<p class="lede" role="status">Your spot is reserved.</p>' +
+    '<button class="btn" type="button" data-action="open-classes">Browse more classes</button>' +
+    '</section></main>' + tabbar();
+}
+
 function renderDetail() {
   const item = findClass(store.selectedClassId);
   if (!item) {
@@ -526,12 +535,13 @@ function renderPublish() {
 }
 
 function render() {
-  const needsUser = store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare" || store.screen === "publish";
+  const needsUser = store.screen === "confirmation" || store.screen === "success" || store.screen === "home" || store.screen === "classes" || store.screen === "detail" || store.screen === "compare" || store.screen === "publish";
   if (needsUser && !store.user) {
     store.screen = "register";
   }
   const app = document.getElementById("app");
   if (store.screen === "login") { app.innerHTML = renderLogin(); return; }
+  if (store.screen === "confirmation") { app.innerHTML = renderConfirmation(); return; }
   if (store.screen === "success") {
     app.innerHTML = renderSuccess();
     return;
@@ -720,6 +730,10 @@ function onClick(event) {
     const item = findClass(store.selectedClassId);
     const result = reserveClass(item && item.id);
     store.bookingError = result.error || "";
+    if (result.reservation) {
+      store.confirmationId = result.reservation.id;
+      store.screen = "confirmation";
+    }
     render();
   }
   if (action === "sign-out") {
